@@ -1,7 +1,11 @@
+UNDER CONSTRUCTION
+
 ## Concepts
 To get started, I recommend you take a look at, or clone the example in the repo and play around with it. It has both a documented example of how to set up a sapling/tree placement/tree generation for your mod, and documented Twigonometry usage.
 
 Currently, there is no documentation/tutorial provided except the example's and api's in-code docs (in progress).
+
+TODO: the rest of the setup
 
 ## Installation
 Here are the installation instructions for supported loaders.
