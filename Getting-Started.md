@@ -61,9 +61,9 @@ twigonometry_version=0.1.0
 ```
 
 ## Multiloader
-You might also want the non-loader-dependent sources for use in multiloader setups. Make sure to include the specific sources for each loader separately as well.
+For multiloader setups use the neoforge artifact for your common side.
 ```groovy
 dependencies {
-    implementation "dev.maksiks.twigonometry:twigonometry-common-${project.minecraft_version}:${project.twigonometry_version}"
+    implementation "dev.maksiks.twigonometry:twigonometry-neoforge-${project.minecraft_version}:${project.twigonometry_version}"
 }
 ```
