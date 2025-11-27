@@ -1,1 +1,1 @@
-Nothing here yet UNDER CONSTRUCTION beep beep, go to getting started.
+Haii not much here currently, go to the [Getting Started](https://github.com/maksiksq/twigonometry/wiki/Getting-Started) page instead!
