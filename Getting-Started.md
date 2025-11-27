@@ -10,8 +10,8 @@ TODO: the rest of the setup
 ## Installation
 Here are the installation instructions for supported loaders.
 
-The library uses Kotlin internally, but you can safely use it from both Java and Kotlin, whichever you prefer.
-
+The library uses Kotlin internally, but you can safely use it from both Java and Kotlin, whichever you prefer.<br>
+_Note:_ Kotlin for Forge/Fabric require additional setup to use directly. Don't try to just start using Kotlin after installing them as a dependency here.
 ## Neoforge
 First in your `build.gradle` add the necessary maven repos to the repositories block:<br>
 ```groovy
@@ -61,7 +61,7 @@ twigonometry_version=0.1.0
 ```
 
 ## Multiloader
-For multiloader setups use the neoforge artifact for your common side.
+For multiloader setups use the neoforge artifact on your common side.
 ```groovy
 dependencies {
     implementation "dev.maksiks.twigonometry:twigonometry-neoforge-${project.minecraft_version}:${project.twigonometry_version}"
