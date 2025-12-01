@@ -51,7 +51,7 @@ Then in the same file add Twigonometry and Fabric Language Kotlin as compile-tim
 ```groovy
 dependencies {
     modImplementation "net.fabricmc:fabric-language-kotlin:${project.fabric_kotlin_version}"
-    implementation "maven.modrinth:twigonometry:mc${project.minecraft_version}-${project.twigonometry_version}-fabric"
+    modImplementation "maven.modrinth:twigonometry:mc${project.minecraft_version}-${project.twigonometry_version}-fabric"
 }
 ```
 Then in `gradle.properties` define the version of Twigonometry and Fabric Language Kotlin you're using. You can find the latest one for your minecraft version [here](https://modrinth.com/project/twigonometry/versions). For Fabric Language Kotlin anything beyond Kotlin 2.0.0 should work.
