@@ -17,19 +17,19 @@ First in your `build.gradle` add the necessary maven repos to the repositories b
 ```groovy
 repositories {
     maven {
+        url = "https://api.modrinth.com/maven"
+    }
+    maven {
         name = 'Kotlin for Forge'
         url = 'https://thedarkcolour.github.io/KotlinForForge/'
     }
-    // TODO: replace with modrinth repo on release
-
-
 }
 ```
 Then in the same file add Twigonometry and Kotlin for Forge as compile-time dependencies:<br>
 ```groovy
 dependencies {
     implementation "thedarkcolour:kotlinforforge-neoforge:${project.kff_version}"
-    implementation "dev.maksiks.twigonometry:twigonometry-neoforge-${project.minecraft_version}:${project.twigonometry_version}"
+    implementation "maven.modrinth:twigonometry:mc${project.minecraft_version}-${project.twigonometry_version}-neoforge"
 }
 ```
 Then in `gradle.properties` define the version of Twigonometry and Kotlin for Forge you're using. You can find the latest one for your minecraft version [here](https://modrinth.com/project/twigonometry/versions). For Kotlin for Forge any version that works with Kotlin 2.0.0 or beyond should work.
@@ -39,19 +39,19 @@ twigonometry_version=0.1.0
 ```
 
 ## Fabric
-First in your `build.gradle` add the necessary maven repos to the repositories block:<br>
+First in your `build.gradle` add the necessary maven repo to the repositories block:<br>
 ```groovy
 repositories {
-    // TODO: replace with modrinth repo on release
-
-
+    maven {
+        url = "https://api.modrinth.com/maven"
+    }
 }
 ```
 Then in the same file add Twigonometry and Fabric Language Kotlin as compile-time dependencies:<br>
 ```groovy
 dependencies {
     modImplementation "net.fabricmc:fabric-language-kotlin:${project.fabric_kotlin_version}"
-    modImplementation "dev.maksiks.twigonometry:twigonometry-fabric-${project.minecraft_version}:${project.twigonometry_version}"
+    implementation "maven.modrinth:twigonometry:mc${project.minecraft_version}-${project.twigonometry_version}-fabric"
 }
 ```
 Then in `gradle.properties` define the version of Twigonometry and Fabric Language Kotlin you're using. You can find the latest one for your minecraft version [here](https://modrinth.com/project/twigonometry/versions). For Fabric Language Kotlin anything beyond Kotlin 2.0.0 should work.
@@ -64,6 +64,6 @@ twigonometry_version=0.1.0
 For multiloader setups use the neoforge artifact on your common side.
 ```groovy
 dependencies {
-    implementation "dev.maksiks.twigonometry:twigonometry-neoforge-${project.minecraft_version}:${project.twigonometry_version}"
+    implementation "maven.modrinth:twigonometry:mc${project.minecraft_version}-${project.twigonometry_version}-neoforge"
 }
 ```
