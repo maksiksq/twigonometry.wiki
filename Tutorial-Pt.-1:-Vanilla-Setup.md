@@ -95,8 +95,16 @@ public static void flatBlockItem(Block block, ItemModelGenerators itemModelGener
     );
 }
 ```
-on Fabric we change the render type so transparent pixels aren't black, in a separate class with `
-@Environment(EnvType.CLIENT)` or your main class client-side, if you have split sources. Like this:
+on Fabric changing the render type so that transparent pixels on the sapling aren't opaque is done in-code. The example repo uses shared sources but if you have split sources then you do it in your main class clientside, otherwise make one with `@Environment(EnvType.CLIENT)` and add it as a client entrypoint in your `fabric.mod.json`:
+
+<table width="100%"><tr><td width="95%" align="left"><b>Fabric</b></td><td width="5%" align="right">resources/fabric.mod.json</td></tr></table>
+
+```json
+"#comment": "with split sources you should have this set up already",
+"client": [
+  "com.example.examplemod.ExampleModClient"
+],
+```
 
 <table width="100%"><tr><td width="95%" align="left"><b>Fabric</b></td><td width="5%" align="right">ExampleModClient.java</td></tr></table>
 
@@ -123,13 +131,42 @@ And adding the translation strings:
 And textures to them, there are two in the examples, if you're following along {TODO: [textures] !!!}.<br>
 You might also want to add a creative tab and a potted block if you want:
 <details>
+<summary>Flower pot</summary>
 {todo: !!! flower pot}
+</details>
+<details>
+<summary>Creative tab</summary>
+{todo: !!! creative tab}
 </details>
 
 And after all that we have two brand new saplings:
 <div><img width="65%" alt="2026-02-14_15 09 27" src="https://github.com/user-attachments/assets/73740f35-0b9d-46dc-9aec-ba10a749e570" /></div>
 
-## :
+If you try to bonemeal them, they won't grow, yet.
+
+## The trees
+
+> Random Tree fact: trees don't have any genetic mechanicsms for dying of old age and can technically live forever, tho most don't live up to their 
+> 300th birthday due to external factors like disease, weather or humans.
+
+Next up, to add our actual trees we'll need to do a few things:
+1) Create and register configured features for our trees
+2) Create and attach TreeGrowers (sapling generator)
+3) Add trunk placers - the things placing the log blocks
+4) Add foliage placers - the things placing the leaf blocks
+5) Register our trunk and foliage placers with the game
+6) Profit
+
+### Configured features
+
+In Minecraft's internals some decorative presets of blocks placed after terrain has been generated are called features (or generated features), think of ores, fossils, lava lakes, ice spikes, etc. and this includes trees, every tree out there is a feature. This does not however include structures (not bastions, igloo, villages etc.) and some other things that place blocks, features are mainly there for worldgen decoration and are generated before structures, so if a structure generates on top it will replace the feature's blocks rather than the other way round. Tho the difference between the two gets a bit blurry sometimes (e.g. dungeons, desert wells are features). <br>
+The generation of features is a two step process, using a configured feature - the "what?/how?" and a placed feature - the "where?/how?", placed features place configured features.
+Each configured feature has a `place(FeaturePlaceContext<TreeConfiguration> context)` which is a method meant for placing blocks that is ran every time a feature generates somewhere, that's where all the magic happens.
+
+> [!TIP]
+> You can use the `/place feature <feature name>` <coords> command to test features.
+
+Minecraft has a lot of pre-made systems for certain types of features that are reused throughout the game, and one of them is trees which are separated into a trunk placer and a foliage placer, later on those two. <br> Configured features are data so we'll need to add them to our datagen. 
 
 
 # It's twiggin time
