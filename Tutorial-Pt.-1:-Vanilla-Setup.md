@@ -2,7 +2,8 @@
 > UNDER CONSTRUCTION
 >
 > This tutorial will not cover the installation, environment setup and basics such as adding blocks and datagen (at least in-depth).<br>
-> This tutorial is made for 1.21.1, the process should be somewhat similar on all modern versions though. <br>If changes do happen though, you can use [Neoforge's primers](https://docs.neoforged.net/primer/docs/1.21.2/) to quickly find out what and how something changed.
+> This tutorial is made for 1.21.1, the process should be somewhat similar on all modern versions though. <br>If changes do happen though, you can use [Neoforge's primers](https://docs.neoforged.net/primer/docs/1.21.2/) to quickly find out what and how something changed.<br>
+> This tutorial uses Mojang's mappings, for Yarn conversion use [Linkie](https://linkie.shedaniel.dev/mappings?namespace=mojang&version=1.21.4&search=createCrossBlock&translateMode=none).
 >
 > For installation see: [Getting Started](https://github.com/maksiksq/twigonometry/wiki/Getting-Started)<br>
 > For starting out with mc modding and datagen see: [Kaupenjoe's tutorials](https://www.youtube.com/@ModdingByKaupenjoe/playlists), or other tutorials you can find online.
@@ -151,7 +152,7 @@ If you try to bonemeal them, they won't grow, yet.
 
 Next up, to add our actual trees we'll need to do a few things:
 1) Create and register configured features for our trees
-2) Create and attach TreeGrowers (sapling generators)
+2) Create and attach `TreeGrower`s
 3) Add trunk placers - the things placing the log blocks
 4) Add foliage placers - the things placing the leaf blocks
 5) Register our trunk and foliage placers with the game
@@ -162,25 +163,315 @@ Next up, to add our actual trees we'll need to do a few things:
 In Minecraft's internals some decorative presets of blocks placed after terrain has been generated are called **features (or generated features)**, think of ores, fossils, lava lakes, ice spikes, etc. and this includes trees, every tree out there is a feature. This does not however include structures, so not bastions, igloo, villages etc., and some other things that place blocks. <br>
 Features are mainly there for worldgen decoration and are generated before structures, so if a structure generates on top, it will replace the feature's blocks rather than the other way round. Tho the difference between the two gets a bit blurry sometimes (e.g. dungeons, desert wells are features). <br><br>
 The generation of features is a two step process, using a configured feature - the "what?/how?" and a placed feature - the "where?/how?". In other words configured features make a thing where they're told to do that, and placed features tell where to place those configured features somewhere in the world.<br>
-Minecraft TreeGenerators and by extension saplings already have the location of where to place the tree so they use a configured feature, however if you're planning to add your trees to worldgen in some biome, you'll need a placed feature for the worldgen part of the tutorial, so might as well make it now. {TODO: !!! part 3 of tut}
-
+Minecraft TreeGenerators and by extension saplings already have the location of where to place the tree so they use a configured feature, however if you're planning to add your trees to worldgen in some biome, and you'll need a placed feature which we'll cover in a different chapter. {TODO: !!! part 3 of tut}
 
 Each configured feature has a `place(FeaturePlaceContext<TreeConfiguration> context)` which is a method meant for placing blocks that is ran every time a feature generates somewhere, that's where all the magic happens.
 
 > [!TIP]
 > You can use the `/place feature <feature name>` <coords> command to test features.
 
-Minecraft has a lot of pre-made systems for certain types of features that are reused throughout the game, and one of them is trees which are separated into a trunk placer and a foliage placer, those two will be explained in detail later. <br><br> 
+Minecraft has a lot of pre-made systems for certain types of features that are reused throughout the game, and one of them is trees which are separated into a trunk placer and a foliage placer, those two will be explained in detail later. <br>
 
-To add the configured and placed features we need let's create two new classes, in my case `worldgen/ModConfiguredFeatures.java` and `worldgen/ModPlacedFeatures.java`. Both configured and placed features are referenced by the game as data, so these two classes are essentially just data providers for our datagen.
+To add the configured features let's create a new class, in my case `worldgen/ModConfiguredFeatures.java`. Both configured and placed features are referenced by the game as data, so this class is essentially just a data provider for our datagen.
+
+First let's add some helpers
+<table width="100%"><tr><td width="95%" align="left"><b>Neoforge/Fabric</b></td><td width="5%" align="right">worldgen/ModConfiguredFeatures.java</td></tr></table>
+
+```java
+    public static ResourceKey<ConfiguredFeature<?, ?>> registerKey(String name) {
+        return ResourceKey.create(Registries.CONFIGURED_FEATURE, ResourceLocation.fromNamespaceAndPath(ExampleMod.MODID, name));
+    }
+
+    private static <FC extends FeatureConfiguration, F extends Feature<FC>> void register(BootstrapContext<ConfiguredFeature<?, ?>> context, ResourceKey<ConfiguredFeature<?, ?>> key, F feature, FC configuration) {
+        context.register(key, new ConfiguredFeature<>(feature, configuration));
+    }
+```
+The first, `registerKey()` creates and registers a ResourceKey at a specific location for our configured feature, we can use it elsewhere in code as a reference to the feature. And the second, `register()` tells the game what we want the feature to be, and registers the feature.<br>
+Next we add the the resource keys in question:
+
+<table width="100%"><tr><td width="95%" align="left"><b>Neoforge/Fabric</b></td><td width="5%" align="right">worldgen/ModConfiguredFeatures.java</td></tr></table>
+
+```java
+public class ModConfiguredFeatures {
+    public static ResourceKey<ConfiguredFeature<?, ?>> SIMPLE_EXAMPLE_TREE_KEY = registerKey("simple_example_tree");
+    public static ResourceKey<ConfiguredFeature<?, ?>> FANCY_EXAMPLE_TREE_KEY = registerKey("fancy_example_tree");
+}
+```
+
+And then we add a bootsrap method that we'll pass on to the datagen later:
+
+<table width="100%"><tr><td width="95%" align="left"><b>Neoforge/Fabric</b></td><td width="5%" align="right">worldgen/ModConfiguredFeatures.java</td></tr></table>
+
+```java
+    public static void bootstrap(BootstrapContext<ConfiguredFeature<?, ?>> context) {...}
+```
+
+And inside of that we call our `register()`:
+
+<table width="100%"><tr><td width="95%" align="left"><b>Neoforge/Fabric</b></td><td width="5%" align="right">worldgen/ModConfiguredFeatures.java</td></tr></table>
+
+``` java
+    public static void bootstrap(BootstrapContext<ConfiguredFeature<?, ?>> context) {
+        // TODO: later replace trunk placer with a custom one
+        register(
+                context,
+                SIMPLE_EXAMPLE_TREE_KEY,
+                Feature.TREE,
+                new TreeConfiguration.TreeConfigurationBuilder(
+                        BlockStateProvider.simple(Blocks.STRIPPED_DARK_OAK_LOG),
+                        // nice
+                        new StraightTrunkPlacer(6, 9, 0),
+                        BlockStateProvider.simple(Blocks.CHERRY_LEAVES),
+                        new BlobFoliagePlacer(ConstantInt.of(2), ConstantInt.of(1), 4),
+                        new TwoLayersFeatureSize(1, 0, 1)).build()
+        );
 
 
+        // TODO: later replace trunk and foliage placers with custom ones
+        register(
+                context,
+                FANCY_EXAMPLE_TREE_KEY,
+                Feature.TREE,
+                new TreeConfiguration.TreeConfigurationBuilder(
+                        BlockStateProvider.simple(Blocks.STRIPPED_SPRUCE_LOG),
+                        new BendingTrunkPlacer(8, 1, 0, 4, ConstantInt.of(3)),
+                        new WeightedStateProvider(SimpleWeightedRandomList.<BlockState>builder()
+                                .add(Blocks.AZALEA_LEAVES.defaultBlockState(), 4)
+                                .add(Blocks.FLOWERING_AZALEA_LEAVES.defaultBlockState(), 1)
+                                .build()),
+                        new BlobFoliagePlacer(ConstantInt.of(1), ConstantInt.of(0), 3),
+                        new TwoLayersFeatureSize(1, 0, 1)).build()
+        );
+    }
+```
 
-あConfigured and placed features are referenced by the game as data, so we'll need to add them through our datagen. To do that let's add a datapack provider to the datagen.
+For now just copy/write this, and I'll explain it in detail in the next section so we don't get too off-topic. 
 
-<table width="100%"><tr><td width="95%" align="left"><b>Neoforge</b></td><td width="5%" align="right">ExampleModClient.java</td></tr></table>
+Next up we need to make a datapack provider. Both Neoforge and Fabric have a similar system for these in their datagen pipeline, unlike the pre-made common providers for blocks, loot tables, tags etc., these will generate you whatever arbitrary data you hand to them which usually, and in our case, means using the output of a vanilla system for a semi-obscure thing and giving them that. 
 
+<table width="100%"><tr><td width="95%" align="left"><b>Neoforge</b></td><td width="5%" align="right">datagen/ModDatapackProvider.java</td></tr></table>
+
+```java
+public class ModDatapackProvider extends DatapackBuiltinEntriesProvider {
+    public static final RegistrySetBuilder BUILDER = new RegistrySetBuilder()
+            .add(Registries.CONFIGURED_FEATURE, ModConfiguredFeatures::bootstrap);
+
+    public ModDatapackProvider(PackOutput output, CompletableFuture<HolderLookup.Provider> registries) {
+        super(output, registries, BUILDER, Set.of(ExampleMod.MODID));
+    }
+}
+```
+
+<table width="100%"><tr><td width="95%" align="left"><b>Fabric</b></td><td width="5%" align="right">datagen/ModRegistryDataGenerator.java</td></tr></table>
+
+```java
+public class ModRegistryDataGenerator extends FabricDynamicRegistryProvider {
+    public ModRegistryDataGenerator(FabricDataOutput output, CompletableFuture<HolderLookup.Provider> registriesFuture) {
+        super(output, registriesFuture);
+    }
+
+    @Override
+    protected void configure(HolderLookup.Provider registries, Entries entries) {
+        entries.addAll(registries.lookupOrThrow(Registries.CONFIGURED_FEATURE));
+    }
+
+    @Override
+    public String getName() {
+        return "";
+    }
+}
+```
+
+And we add it in our datagen class:
+<table width="100%"><tr><td width="95%" align="left"><b>Neoforge</b></td><td width="5%" align="right">datagen/DataGenerators.java</td></tr></table>
+
+```java
+    public static void gatherData(GatherDataEvent event) {
+        ...
+        generator.addProvider(event.includeServer(), new ModDatapackProvider(packOutput, lookupProvider));
+    }
+```
+
+<table width="100%"><tr><td width="95%" align="left"><b>Fabric</b></td><td width="5%" align="right">datagen/DataGenerators.java</td></tr></table>
+
+```java
+public class DataGenerators implements DataGeneratorEntrypoint {
+    ...
+    @Override
+    public void buildRegistry(RegistrySetBuilder registryBuilder) {
+        registryBuilder.add(Registries.CONFIGURED_FEATURE, ModConfiguredFeatures::bootstrap);
+    }
+}
+```
+
+### What even is a tree?
+> Random Tree fact: aren't trees like ancient Lovecraftian horror eldritch beings? Not in a tentacles and all sense, actually I guess they do have tentacles, but they can be thousands of years old, some seen most of the human civilization. And they just silently observe, stand there, the tree near your window knows all of your secrets, all the skeletons in the closet, it might even have fed itself on some of the skeletons buried in the rich earth beneath it, a network to gather nutrients of uncomprehensible complexity, clasping to the earth just to feed on it, completely dead and fruitless on the inside yet with a rich and living, ever growing facade. <br>
+Oh I wanted to say that cells of trees just extend on top of their own cells and the insides just die off, so all trees are dead inside. Only around ~1% of a tree is actually alive. The more you know.
+
+Okay, now what we registered in the `bootsrap(...)` method is what builds into our trees, let's look at it again and dissect it bit by bit.
+<table width="100%"><tr><td width="95%" align="left"><b>Neoforge/Fabric</b></td><td width="5%" align="right">worldgen/ModConfiguredFeatures.java</td></tr></table>
+
+``` java
+    public static void bootstrap(BootstrapContext<ConfiguredFeature<?, ?>> context) {...}
+        // TODO: later replace trunk placer with a custom one
+        register(
+                context,
+                SIMPLE_EXAMPLE_TREE_KEY,
+                Feature.TREE,
+                new TreeConfiguration.TreeConfigurationBuilder(
+                        BlockStateProvider.simple(Blocks.STRIPPED_DARK_OAK_LOG),
+                        new StraightTrunkPlacer(6, 9, 0),
+                        BlockStateProvider.simple(Blocks.CHERRY_LEAVES),
+                        new BlobFoliagePlacer(ConstantInt.of(2), ConstantInt.of(1), 4),
+                        new TwoLayersFeatureSize(1, 0, 1)).build()
+        );
+
+
+        // TODO: later replace trunk and foliage placers with custom ones
+        register(
+                context,
+                FANCY_EXAMPLE_TREE_KEY,
+                Feature.TREE,
+                new TreeConfiguration.TreeConfigurationBuilder(
+                        BlockStateProvider.simple(Blocks.STRIPPED_SPRUCE_LOG),
+                        new BendingTrunkPlacer(8, 1, 0, 4, ConstantInt.of(3)),
+                        new WeightedStateProvider(SimpleWeightedRandomList.<BlockState>builder()
+                                .add(Blocks.AZALEA_LEAVES.defaultBlockState(), 4)
+                                .add(Blocks.FLOWERING_AZALEA_LEAVES.defaultBlockState(), 1)
+                                .build()),
+                        new BlobFoliagePlacer(ConstantInt.of(1), ConstantInt.of(0), 3),
+                        new TwoLayersFeatureSize(1, 0, 1)).build()
+        );
+    }
+```
+
+First: 
+1) `context`, the context that register every configured feature with, always the same
+2) `SIMPLE_EXAMPLE_TREE_KEY` - the key we made above
+3) `Feature.TREE` - the type of feature we want to make
+And,
+`new TreeConfiguration.TreeConfigurationBuilder(...)` - the configuration for the feature that determines how the tree will look like and what blocks, trunk and foliage placers and some other post-processing and settings the tree will use.
+
+Where we provide it with:
+Two `BlockStateProvider`s, these determine the blocks that the trunk and foliage placers will use, so usually the log and the leaves. These don't necessarily have to use `BlockStateProvider.simple(...)`, for example to get randomized leaves you can use a `WeightedStateProvider` or any other provider from the `net.minecraft.world.level.levelgen.feature.stateproviders` package. You can pick any block you need, want to make your leaves infinity blocks from Avaritia? Sure, the world's your canvas.
+And the placers, the things that place the blocks, the trunk (log) and the foliage (leaves). With them we can get full control over blocks we place, and later we'll make our own, but pretty often we can just use vanilla's placers found in `net.minecraft.world.level.levelgen.feature.trunk/foliageplacers`. 
+For example `StraightTrunkPlacer` places a vertical pillar of blocks with a variying height based on its settings:
+1) `baseHeight` - starting height of the tree
+2) `heightRandA` - the first random amount of blocks added to the baseHeight
+3) `heightRandB` - and there two of these, each having their random amount run independently, I think two to make their distribution better
+This is what most trees in the game use, so think oak (not fancy), birch, small spruce etc.
+Or take `BushFoliagePlacer`:
+1) `radius` - an `IntProvider` (usu. `ConstantInt.of(Number)`), in vanilla determines the radius of the foliage, so oak for example uses 2, so its leaves are 2 blocks outwards 
+2) `offset` - also an `IntProvider`, usu. used to nudge the tree onto the stick but I'm not entirely sure why doesn't Mojang just give the correct position to begin with
+3) `height` - int, self-explanatory
+
+All of these are just values passed onto the placers and can be interpreted and used however you want, they can mean "amout of pizzas" as far as the placer is concerned.
+These settings are all the same for all the trunk and foliage placers which gets inconvenient later, when we want to pass some other data to our custom placers, however Twigonometry has a way to bypass that discussed in a later chapter. {TODO: !!! CHECK REALLY HARD, CHERRY (my custom placer arg thing is uselss i think yippee}
+And `TwoLayersFeatureSize` which {TODO: !!! Figure out TwoLayersFeatureSize properly you aho}.
+
+> [!TIP]
+> Vanilla has some funky unused tree generators that datapack devs have unearthed and have been using for a while. And you can use them too!
+> 
+> <img width="65%" alt="image" src="https://github.com/user-attachments/assets/8cf8fa69-f973-4ac9-b2cd-3de991adfe28" /><br>
+> _Squiggly wiggly trees from Terralith_
+
+There are also `TreeDecorator`s which can be found at `net.minecraft.world.level.levelgen.feature.treedecorators`, these are the things that add cocoa beans to jungle trees, or beehives to forest trees, or podzol beneath mega spruce trees. These however are not very flexible since they require you to make a whole thing every time if you want to use multiple kinds of blocks, so I recommend doing it in the trunk or leaf placer with Twigonometry later on instead. 
+Tho if you do want to add the vanilla ones here's how you'd add cocoa beans for example:
+
+```
+new TreeConfiguration.TreeConfigurationBuilder(...whatever we have on the inside).decorators(ImmutableList.of(new CocoaDecorator(0.2F).build()
+```
+Then there are root placers, which are currently only used by mangrove trees which looks like this:
+<details>
+<summary>mangrove tree code</summary>
+<br>
+
+```java
+                    ...
+                    new RandomSpreadFoliagePlacer(ConstantInt.of(3), ConstantInt.of(0), ConstantInt.of(2), 70),
+                    Optional.of(
+                        new MangroveRootPlacer(
+                            UniformInt.of(1, 3),
+                            BlockStateProvider.simple(Blocks.MANGROVE_ROOTS),
+                            Optional.of(new AboveRootPlacement(BlockStateProvider.simple(Blocks.MOSS_CARPET), 0.5F)),
+                            new MangroveRootPlacement(
+                                holdergetter.getOrThrow(BlockTags.MANGROVE_ROOTS_CAN_GROW_THROUGH),
+                                HolderSet.direct(Block::builtInRegistryHolder, Blocks.MUD, Blocks.MUDDY_MANGROVE_ROOTS),
+                                BlockStateProvider.simple(Blocks.MUDDY_MANGROVE_ROOTS),
+                                8,
+                                15,
+                                0.2F
+                            )
+                        )
+                    ),
+                    new TwoLayersFeatureSize(2, 0, 2)
+```
+
+</details>
+
+I don't really like that though, for the same reasons as above and would do it in trunk placer, particularly as it's only used in a single tree in the game. What's next, a TreeTopperPlacer? A TreeSockPlacer? You get my point.
+
+In addition to that the builder also has `ignoreVines()`, `dirt()` and `forceDirt()`.
+- `ignoreVines` - {TODO: !!! figure out what the hell does it do}
+- `dirt` - vanilla places a dirt block below the tree when it's generated, so you don't see grass below it after it grew. This determines what block to place, e.g.:
+```.dirt(BlockStateProvider.simple(Blocks.ROOTED_DIRT))```
+- `forceDirt` - {TODO: !!! figure out what the hell does it do}
+
+Might seem complicated but most trees only use the trunk and foliage placers and that's it.
+
+As you can see, you can already mix and match to achieve a lot here, and if you're looking to generate a datapack that any vanilla client without mods can use, this is how. So for now let's keep the vanilla placers to see it working, and we'll add our custom coded fancy ones a bit later on.
+
+You can add a PlacedFeature roughly the same way, but we will go over that in detail in a different chapter. 
+
+### Hooking it up with a sapling
+
+Next up `TreeGrower`s, alternatively known as a `SaplingGenerator`s on Yarn because confusion.
+
+<table width="100%"><tr><td width="95%" align="left"><b>Neoforge/Fabric</b></td><td width="5%" align="right">worldgen/tree/ModTreeGrowers.java</td></tr></table>
+
+```java
+public class ModTreeGrowers {
+    public static final TreeGrower SIMPLE_EXAMPLE_GROWER = new TreeGrower(ExampleMod.MOD_ID + ":simple_example",
+            Optional.empty(), Optional.of(ModConfiguredFeatures.SIMPLE_EXAMPLE_TREE_KEY), Optional.empty());
+    public static final TreeGrower FANCY_EXAMPLE_GROWER = new TreeGrower(ExampleMod.MOD_ID + ":fancy_example",
+            Optional.empty(), Optional.of(ModConfiguredFeatures.FANCY_EXAMPLE_TREE_KEY), Optional.empty());
+}
+```
+
+Notice that they use the configured features we made just now `ModConfiguredFeatures.SIMPLE_EXAMPLE_TREE_KEY`.<br>
+Now let's come back to our sapling blocks in our `ModBlocks` class, remember the arguments we nulled there?
+
+```diff
+- ... new SaplingBlock(null, BlockBehaviour.Properties.ofFullCopy(Blocks.SPRUCE_SAPLING))
+- ... new SaplingBlock(null, BlockBehaviour.Properties.ofFullCopy(Blocks.SPRUCE_SAPLING))
++ ... new SaplingBlock(SIMPLE_EXAMPLE_GROWER, BlockBehaviour.Properties.ofFullCopy(Blocks.SPRUCE_SAPLING))
++ ... new SaplingBlock(FANCY_EXAMPLE_GROWER, BlockBehaviour.Properties.ofFullCopy(Blocks.SPRUCE_SAPLING))
+```
+
+Now if we run the datagen as we can see in-game, our saplings now grow into slightly weird, but surprisingly functional trees.
+
+<img width="65%" alt="2026-02-14_15 09 27" src="https://github.com/user-attachments/assets/5dd3fdbf-ade4-4dd9-a0ce-180ed746fca5" />
+
+### Custom placers
+
+Now to place whatever blocks we want, in whatever configuration we want, let's make custom trunk and foliage placers. 
+
+/
+
+As explained before, in simple terms the placer's define how we place the blocks of our tree, for example vanilla's `BlobFoliagePlacer` is essentially a for loop that makes a rectangle:
+```java
+        for(int i = offset; i >= offset - foliageHeight; --i) {
+            int j = Math.max(foliageRadius + attachment.radiusOffset() - 1 - i / 2, 0);
+            this.placeLeavesRow(level, blockSetter, random, config, attachment.pos(), j, i, attachment.doubleTrunk());
+        }
+```
+As you'll see later, Twigonometry is meant to simplify things like this, and has some nice methods for it, but, it's still really handy to understand how to place blocks in 3D space even with Twigonometry, in case you decide to make something custom, or add literally 1 block to it in a reasonable way.
+
+
+ 
 # It's twiggin time
 
 We'll start by my making a simple tree that will look like this:<br><br>
 <img width="65%" alt="2026-02-14_15 09 27" src="https://github.com/user-attachments/assets/8f4d56b9-35aa-43e1-a945-a014408cf063" />
+
+Now you might recognize the palette because i pre-filled it in the last chapter of the tutorial, how nice of me.
