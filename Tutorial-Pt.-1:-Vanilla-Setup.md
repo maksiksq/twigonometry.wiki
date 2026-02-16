@@ -2,7 +2,7 @@
 > UNDER CONSTRUCTION
 >
 > This tutorial will not cover the installation, environment setup and basics such as adding blocks and datagen (at least in-depth).<br>
-> This tutorial is made for 1.21.1, the process should be somewhat similar on all modern versions though.
+> This tutorial is made for 1.21.1, the process should be somewhat similar on all modern versions though. <br>If changes do happen though, you can use [Neoforge's primers](https://docs.neoforged.net/primer/docs/1.21.2/) to quickly find out what and how something changed.
 >
 > For installation see: [Getting Started](https://github.com/maksiksq/twigonometry/wiki/Getting-Started)<br>
 > For starting out with mc modding and datagen see: [Kaupenjoe's tutorials](https://www.youtube.com/@ModdingByKaupenjoe/playlists), or other tutorials you can find online.
@@ -151,7 +151,7 @@ If you try to bonemeal them, they won't grow, yet.
 
 Next up, to add our actual trees we'll need to do a few things:
 1) Create and register configured features for our trees
-2) Create and attach TreeGrowers (sapling generator)
+2) Create and attach TreeGrowers (sapling generators)
 3) Add trunk placers - the things placing the log blocks
 4) Add foliage placers - the things placing the leaf blocks
 5) Register our trunk and foliage placers with the game
@@ -159,15 +159,26 @@ Next up, to add our actual trees we'll need to do a few things:
 
 ### Configured features
 
-In Minecraft's internals some decorative presets of blocks placed after terrain has been generated are called features (or generated features), think of ores, fossils, lava lakes, ice spikes, etc. and this includes trees, every tree out there is a feature. This does not however include structures (not bastions, igloo, villages etc.) and some other things that place blocks, features are mainly there for worldgen decoration and are generated before structures, so if a structure generates on top it will replace the feature's blocks rather than the other way round. Tho the difference between the two gets a bit blurry sometimes (e.g. dungeons, desert wells are features). <br>
-The generation of features is a two step process, using a configured feature - the "what?/how?" and a placed feature - the "where?/how?", placed features place configured features.
+In Minecraft's internals some decorative presets of blocks placed after terrain has been generated are called **features (or generated features)**, think of ores, fossils, lava lakes, ice spikes, etc. and this includes trees, every tree out there is a feature. This does not however include structures, so not bastions, igloo, villages etc., and some other things that place blocks. <br>
+Features are mainly there for worldgen decoration and are generated before structures, so if a structure generates on top, it will replace the feature's blocks rather than the other way round. Tho the difference between the two gets a bit blurry sometimes (e.g. dungeons, desert wells are features). <br><br>
+The generation of features is a two step process, using a configured feature - the "what?/how?" and a placed feature - the "where?/how?". In other words configured features make a thing where they're told to do that, and placed features tell where to place those configured features somewhere in the world.<br>
+Minecraft TreeGenerators and by extension saplings already have the location of where to place the tree so they use a configured feature, however if you're planning to add your trees to worldgen in some biome, you'll need a placed feature for the worldgen part of the tutorial, so might as well make it now. {TODO: !!! part 3 of tut}
+
+
 Each configured feature has a `place(FeaturePlaceContext<TreeConfiguration> context)` which is a method meant for placing blocks that is ran every time a feature generates somewhere, that's where all the magic happens.
 
 > [!TIP]
 > You can use the `/place feature <feature name>` <coords> command to test features.
 
-Minecraft has a lot of pre-made systems for certain types of features that are reused throughout the game, and one of them is trees which are separated into a trunk placer and a foliage placer, later on those two. <br> Configured features are data so we'll need to add them to our datagen. 
+Minecraft has a lot of pre-made systems for certain types of features that are reused throughout the game, and one of them is trees which are separated into a trunk placer and a foliage placer, those two will be explained in detail later. <br><br> 
 
+To add the configured and placed features we need let's create two new classes, in my case `worldgen/ModConfiguredFeatures.java` and `worldgen/ModPlacedFeatures.java`. Both configured and placed features are referenced by the game as data, so these two classes are essentially just data providers for our datagen.
+
+
+
+あConfigured and placed features are referenced by the game as data, so we'll need to add them through our datagen. To do that let's add a datapack provider to the datagen.
+
+<table width="100%"><tr><td width="95%" align="left"><b>Neoforge</b></td><td width="5%" align="right">ExampleModClient.java</td></tr></table>
 
 # It's twiggin time
 
