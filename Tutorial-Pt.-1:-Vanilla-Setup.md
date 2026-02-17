@@ -456,15 +456,230 @@ Now if we run the datagen as we can see in-game, our saplings now grow into slig
 
 Now to place whatever blocks we want, in whatever configuration we want, let's make custom trunk and foliage placers. 
 
+First let's add the placers themselves, let's create and group the new classes for each in our tree package, we'll only be making one custom trunk placer for this tutorial, but two foliage placers since that's usually the interesting bit. So we now should have something like this:
+```js
+worldgen/
+├── tree/
+│   ├── foliage_placer/
+│   │   ├── FancyExampleFoliagePlacer.java
+│   │   └── SimpleExampleFoliagePlacer.java
+│   ├── trunk_placer/
+│   │   └── FancyExampleTrunkPlacer.java
+│   └── ModTreeGrowers.java
+└── ModConfiguredFeatures.java
+```
+For the foliage placers copy the code of `BlobFoliagePlacer` in there, we'll dissect it in a bit. And the same for the trunk placer, copy `StraightTrunkPlacer` into it.
+<details>
+<summary>BlobFoliagePlacer.java</summary>
+<br>
+
+```java
+package net.minecraft.world.level.levelgen.feature.foliageplacers;
+
+import com.mojang.datafixers.Products.P3;
+import com.mojang.serialization.Codec;
+import com.mojang.serialization.MapCodec;
+import com.mojang.serialization.codecs.RecordCodecBuilder;
+import com.mojang.serialization.codecs.RecordCodecBuilder.Instance;
+import com.mojang.serialization.codecs.RecordCodecBuilder.Mu;
+import net.minecraft.util.RandomSource;
+import net.minecraft.util.valueproviders.IntProvider;
+import net.minecraft.world.level.LevelSimulatedReader;
+import net.minecraft.world.level.levelgen.feature.configurations.TreeConfiguration;
+
+public class BlobFoliagePlacer extends FoliagePlacer {
+    public static final MapCodec<BlobFoliagePlacer> CODEC = RecordCodecBuilder.mapCodec(p_68427_ -> blobParts(p_68427_).apply(p_68427_, BlobFoliagePlacer::new));
+    protected final int height;
+
+    protected static <P extends BlobFoliagePlacer> P3<Mu<P>, IntProvider, IntProvider, Integer> blobParts(Instance<P> instance) {
+        return foliagePlacerParts(instance).and(Codec.intRange(0, 16).fieldOf("height").forGetter(p_68412_ -> p_68412_.height));
+    }
+
+    public BlobFoliagePlacer(IntProvider radius, IntProvider offset, int height) {
+        super(radius, offset);
+        this.height = height;
+    }
+
+    @Override
+    protected FoliagePlacerType<?> type() {
+        return FoliagePlacerType.BLOB_FOLIAGE_PLACER;
+    }
+
+    @Override
+    protected void createFoliage(
+        LevelSimulatedReader level,
+        FoliagePlacer.FoliageSetter blockSetter,
+        RandomSource random,
+        TreeConfiguration config,
+        int maxFreeTreeHeight,
+        FoliagePlacer.FoliageAttachment attachment,
+        int foliageHeight,
+        int foliageRadius,
+        int offset
+    ) {
+        for (int i = offset; i >= offset - foliageHeight; i--) {
+            int j = Math.max(foliageRadius + attachment.radiusOffset() - 1 - i / 2, 0);
+            this.placeLeavesRow(level, blockSetter, random, config, attachment.pos(), j, i, attachment.doubleTrunk());
+        }
+    }
+
+    @Override
+    public int foliageHeight(RandomSource random, int height, TreeConfiguration config) {
+        return this.height;
+    }
+
+    /**
+     * Skips certain positions based on the provided shape, such as rounding corners randomly.
+     * The coordinates are passed in as absolute value, and should be within [0, {@code range}].
+     */
+    @Override
+    protected boolean shouldSkipLocation(RandomSource random, int localX, int localY, int localZ, int range, boolean large) {
+        return localX == range && localZ == range && (random.nextInt(2) == 0 || localY == 0);
+    }
+}
+```
+</details>
+<details>
+<summary>StraightTrunkPlacer.java</summary>
+<br>
+
+
+```java
+package net.minecraft.world.level.levelgen.feature.foliageplacers;
+
+import com.mojang.datafixers.Products.P3;
+import com.mojang.serialization.Codec;
+import com.mojang.serialization.MapCodec;
+import com.mojang.serialization.codecs.RecordCodecBuilder;
+import com.mojang.serialization.codecs.RecordCodecBuilder.Instance;
+import com.mojang.serialization.codecs.RecordCodecBuilder.Mu;
+import net.minecraft.util.RandomSource;
+import net.minecraft.util.valueproviders.IntProvider;
+import net.minecraft.world.level.LevelSimulatedReader;
+import net.minecraft.world.level.levelgen.feature.configurations.TreeConfiguration;
+
+public class BlobFoliagePlacer extends FoliagePlacer {
+    public static final MapCodec<BlobFoliagePlacer> CODEC = RecordCodecBuilder.mapCodec(p_68427_ -> blobParts(p_68427_).apply(p_68427_, BlobFoliagePlacer::new));
+    protected final int height;
+
+    protected static <P extends BlobFoliagePlacer> P3<Mu<P>, IntProvider, IntProvider, Integer> blobParts(Instance<P> instance) {
+        return foliagePlacerParts(instance).and(Codec.intRange(0, 16).fieldOf("height").forGetter(p_68412_ -> p_68412_.height));
+    }
+
+    public BlobFoliagePlacer(IntProvider radius, IntProvider offset, int height) {
+        super(radius, offset);
+        this.height = height;
+    }
+
+    @Override
+    protected FoliagePlacerType<?> type() {
+        return FoliagePlacerType.BLOB_FOLIAGE_PLACER;
+    }
+
+    @Override
+    protected void createFoliage(
+        LevelSimulatedReader level,
+        FoliagePlacer.FoliageSetter blockSetter,
+        RandomSource random,
+        TreeConfiguration config,
+        int maxFreeTreeHeight,
+        FoliagePlacer.FoliageAttachment attachment,
+        int foliageHeight,
+        int foliageRadius,
+        int offset
+    ) {
+        for (int i = offset; i >= offset - foliageHeight; i--) {
+            int j = Math.max(foliageRadius + attachment.radiusOffset() - 1 - i / 2, 0);
+            this.placeLeavesRow(level, blockSetter, random, config, attachment.pos(), j, i, attachment.doubleTrunk());
+        }
+    }
+
+    @Override
+    public int foliageHeight(RandomSource random, int height, TreeConfiguration config) {
+        return this.height;
+    }
+
+    /**
+     * Skips certain positions based on the provided shape, such as rounding corners randomly.
+     * The coordinates are passed in as absolute value, and should be within [0, {@code range}].
+     */
+    @Override
+    protected boolean shouldSkipLocation(RandomSource random, int localX, int localY, int localZ, int range, boolean large) {
+        return localX == range && localZ == range && (random.nextInt(2) == 0 || localY == 0);
+    }
+}
+```
+</details>
+
+Your IDE will highlight a few errors in each file, first change the package at the top of the file, and next `ctrl+R` and replace each instance of `BlobFoliagePlacer` or `StraightTrunkPlacer` to match your file name. Should be errorless now, but you might have noticed this already:
+```java
+    @Override
+    protected FoliagePlacerType<?> type() {
+        return FoliagePlacerType.BLOB_FOLIAGE_PLACER;
+    }
+```
+If you were to add this to the configure feature and launch the game right now, you'd get an `InvocationTargetException`, because in addition to the placer class we also need to register a placer type for each of them. To do this let's make two new classes:
+```js
+tree/
+├── foliage_placer/
+│   ├── FancyExampleFoliagePlacer.java
+│   └── SimpleExampleFoliagePlacer.java
+├── trunk_placer/
+│   └── FancyExampleTrunkPlacer.java
+├── ModFoliagePlacerTypes.java
+├── ModTreeGrowers.java
+└── ModTrunkPlacerTypes.java
+```
+
+it's your run of the mill registring a thing, tho the two loaders do it a bit differently.
+{TODO: !!! make twig do it for you (and say here if so)}
 /
 
-As explained before, in simple terms the placer's define how we place the blocks of our tree, for example vanilla's `BlobFoliagePlacer` is essentially a for loop that makes a rectangle:
+From now on every time you add a placer don't forget to also add one of these, and if you see an `InvocationTargetException` then you know you forgor.
+
+<table width="100%"><tr><td width="95%" align="left"><b>Neoforge</b></td><td width="5%" align="right">worldgen/tree/ModFoliagePlacerTypes.java</td></tr></table>
+
+```java
+public class ModFoliagePlacerTypes {
+    public static final DeferredRegister<FoliagePlacerType<?>> FOLIAGE_PLACER_TYPES =
+            DeferredRegister.create(FOLIAGE_PLACER_TYPE, ExampleMod.MODID);
+
+    public static final DeferredHolder<FoliagePlacerType<?>, FoliagePlacerType<SimpleExampleFoliagePlacer>> SIMPLE_EXAMPLE_FOLIAGE_PLACER =
+            FOLIAGE_PLACER_TYPES.register("simple_example_foliage_placer", () -> new FoliagePlacerType<>(SimpleExampleFoliagePlacer.CODEC));
+    public static final DeferredHolder<FoliagePlacerType<?>, FoliagePlacerType<FancyExampleFoliagePlacer>> FANCY_EXAMPLE_FOLIAGE_PLACER =
+            FOLIAGE_PLACER_TYPES.register("fancy_example_foliage_placer", () -> new FoliagePlacerType<>(FancyExampleFoliagePlacer.CODEC));
+}
+```
+
+<table width="100%"><tr><td width="95%" align="left"><b>Neoforge</b></td><td width="5%" align="right">worldgen/tree/ModTrunkPlacerTypes.java</td></tr></table>
+
+```java
+public class ModTrunkPlacerTypes {
+    public static final DeferredRegister<TrunkPlacerType<?>> TRUNK_PLACER_TYPES =
+            DeferredRegister.create(BuiltInRegistries.TRUNK_PLACER_TYPE, ExampleMod.MODID);
+
+    public static final DeferredHolder<TrunkPlacerType<?>, TrunkPlacerType<FancyExampleTrunkPlacer>> FANCY_EXAMPLE_TRUNK_PLACER =
+            TRUNK_PLACER_TYPES.register("fancy_example_trunk_placer", () -> new TrunkPlacerType<>(FancyExampleTrunkPlacer.CODEC));
+}
+```
+/fabrec
+{TODO: !!! replace keys with kbd everywhere}
+
+> [!TIP]
+> You can use <kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>U</kbd> to lowercase/UPPERCASE anything, <br>
+> so now you can copy paste and get `SOME_TRUNK_PLACER` -> `some_trunk_placer` quickly for the `register(...)` method every time!
+
+These are the references to the placers that we'll now use in our configured features, speaking of which:
+/
+
+As explained before, in simple terms the placers define how we place the blocks of our tree, for example vanilla's `BlobFoliagePlacer`, that oak and birch trees use, is essentially a for loop that makes a cone:
 ```java
         for(int i = offset; i >= offset - foliageHeight; --i) {
             int j = Math.max(foliageRadius + attachment.radiusOffset() - 1 - i / 2, 0);
             this.placeLeavesRow(level, blockSetter, random, config, attachment.pos(), j, i, attachment.doubleTrunk());
         }
 ```
+
 As you'll see later, Twigonometry is meant to simplify things like this, and has some nice methods for it, but, it's still really handy to understand how to place blocks in 3D space even with Twigonometry, in case you decide to make something custom, or add literally 1 block to it in a reasonable way.
 
 
