@@ -2,7 +2,7 @@
 > UNDER CONSTRUCTION
 >
 > This tutorial will not cover the installation, environment setup and basics such as adding blocks and datagen (at least in-depth).<br>
-> This tutorial is made for 1.21.1, the process should be somewhat similar on all modern versions though. <br>If changes do happen though, you can use [Neoforge's primers](https://docs.neoforged.net/primer/docs/1.21.2/) to quickly find out what and how something changed.<br>
+> This tutorial is made for 1.21.1, the process should be somewhat similar on all modern versions though. <br>If changes do happen, you can use [Neoforge's primers](https://docs.neoforged.net/primer/docs/1.21.2/) to quickly find out what and how something changed.<br>
 > This tutorial uses Mojang's mappings, for Yarn conversion use [Linkie](https://linkie.shedaniel.dev/mappings?namespace=mojang&version=1.21.4&search=createCrossBlock&translateMode=none).
 >
 > For installation see: [Getting Started](https://github.com/maksiksq/twigonometry/wiki/Getting-Started)<br>
@@ -662,15 +662,52 @@ public class ModTrunkPlacerTypes {
             TRUNK_PLACER_TYPES.register("fancy_example_trunk_placer", () -> new TrunkPlacerType<>(FancyExampleTrunkPlacer.CODEC));
 }
 ```
-/fabrec
+
+<table width="100%"><tr><td width="95%" align="left"><b>Fabric</b></td><td width="5%" align="right">worldgen/tree/ModFoliagePlacerTypes.java</td></tr></table>
+
+
+```java
+public class ModFoliagePlacerTypes {
+    public static final FoliagePlacerType<SimpleExampleFoliagePlacer> SIMPLE_EXAMPLE_FOLIAGE_PLACER =
+            register("simple_example_foliage_placer", new FoliagePlacerType<>(SimpleExampleFoliagePlacer.CODEC));
+    public static final FoliagePlacerType<FancyExampleFoliagePlacer> FANCY_EXAMPLE_FOLIAGE_PLACER =
+            register("fancy_example_foliage_placer", new FoliagePlacerType<>(FancyExampleFoliagePlacer.CODEC));
+
+    private static <P extends FoliagePlacerType<?>> P register(String name, P placerType) {
+        return Registry.register(BuiltInRegistries.FOLIAGE_PLACER_TYPE,
+                ResourceLocation.fromNamespaceAndPath(ExampleMod.MOD_ID, name),
+                placerType);
+    }
+}
+```
+
+<table width="100%"><tr><td width="95%" align="left"><b>Fabric</b></td><td width="5%" align="right">worldgen/tree/ModTrunkPlacerTypes.java</td></tr></table>
+
+```java
+public class ModTrunkPlacerTypes {
+    public static final TrunkPlacerType<FancyExampleTrunkPlacer> FANCY_EXAMPLE_TRUNK_PLACER =
+            register("fancy_example_trunk_placer", new TrunkPlacerType<>(FancyExampleTrunkPlacer.CODEC));
+
+    private static <P extends TrunkPlacerType<?>> P register(String name, P placerType) {
+        return Registry.register(BuiltInRegistries.TRUNK_PLACER_TYPE,
+                ResourceLocation.fromNamespaceAndPath(ExampleMod.MOD_ID, name),
+                placerType);
+    }
+}
+```
+
+
 {TODO: !!! replace keys with kbd everywhere}
 
 > [!TIP]
-> You can use <kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>U</kbd> to lowercase/UPPERCASE anything, <br>
+> In IntelliJ you can use <kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>U</kbd> to lowercase/UPPERCASE anything, <br>
 > so now you can copy paste and get `SOME_TRUNK_PLACER` -> `some_trunk_placer` quickly for the `register(...)` method every time!
 
-These are the references to the placers that we'll now use in our configured features, speaking of which:
-/
+{TODO: rewrite with a single placer in mind and later add two more}
+
+These are the references to the placers themselves but the placers don't know that yet so let's tell them:
+
+
 
 As explained before, in simple terms the placers define how we place the blocks of our tree, for example vanilla's `BlobFoliagePlacer`, that oak and birch trees use, is essentially a for loop that makes a cone:
 ```java
