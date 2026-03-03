@@ -311,7 +311,7 @@ And the placers, the things that place the blocks, the trunk (log) and the folia
 For example `StraightTrunkPlacer` places a vertical pillar of blocks with a variying height based on its settings:
 1) `baseHeight` - starting height of the tree
 2) `heightRandA` - the first random amount of blocks added to the baseHeight
-3) `heightRandB` - and there ar two of these, each having their random amount run independently, I think two to make their distribution better.
+3) `heightRandB` - and there are two of these, each having their random amount run independently, I think two to make their distribution better.
 
 This is what most trees in the game use, so think oak (not fancy), birch, small spruce etc.<br>
 Or take `BushFoliagePlacer`:
@@ -786,7 +786,7 @@ But where do we get the absolute starting positions from which we can move aroun
 Well, a`placeTrunk` gets a `BlockPos pos` which is the starting position of the tree, to be precise the ground block above where it's going to be placed (not the ground block itself).
 
 But how does the foliage know where to start? Well, the trunk placer runs first, and it returns a list of `FoliagePlacer.FoliageAttachment` that you get in the foliage placer as `FoliagePlacer.FoliageAttachment attachment`, it's used to store and pass on the position where the trunk or a branch ends, but also some other data with 1 int - `radiusOffset` and one boolean - `doubleTrunk`, this is useful if you want to make the branches of your tree have less leaves for example, but this is not a lot of data to go around with and Twigonometry provides an easy way to add any amount of data you want in there. For each tree the `placeTrunk` is only ever ran once, but `createFoliage` is ran once per every attachment that you pass on from the trunk placer, thus you only get 1 attachment per run, not the full list.
-<div><img width="85%" alt="tree chort" src="https://github.com/user-attachments/assets/880c842a-4d76-4405-9fb0-30aa9de9a720" /></div>
+<div><img width="100%" alt="tree chort" src="https://github.com/user-attachments/assets/880c842a-4d76-4405-9fb0-30aa9de9a720" /></div>
 
 As you can see on this very informative infographic we have an axolotl prison toggled by a boolean. There is no food there but they should be fine, maybe they'll learn to behave better and be more like trees, photosynthesize and prosper, grow and exploit, politely. _*No axolotls were harmed in the making of this tutorial_ <br>
 
@@ -796,17 +796,69 @@ There's also `placeLeavesRow(...)`, `placeLeavesRowWithHangingLeavesBelow(...)` 
 
 ### Let's make something
 
-Before we start though, I'll make two trees, so try and make a new` FANCY_EXAMPLE_FOLIAGE_PLACER` and `FANCY_EXAMPLE_TRUNK_PLACER` yourself. I'll rename my EXAMPLE placers to SIMPLE example placers as well.
-First this tree:
-{!TODO: add final screenie x1}
+Now onto placing the blocks, I'm not going to go into too much detail here as I think it's better if you experiment for yourself, but of course the comments in code explain it step-by-step. <br>
+I recommend you copy paste the code and then inspect and play around with it for yourself in-game.
 
-Then this unhined thingy:
-{!TODO: add final screenie x2}
+> [!TIP]
+> You can use the IntellJ's debugger to hot reload the code rather than restarting the game every time you make a change
 
+For the trunk:
+<table width="100%"><tr><td width="95%" align="left"><b>Neoforge/Fabric</b></td><td width="5%" align="right">worldgen/tree/trunk_placer/ExampleTrunkPlacer.java</td></tr></table>
 
-Here's the first tree, I'm not going to go into too much detail here but the comments in code explain it step-by-step:
+```java
+    @Override
+    public List<FoliagePlacer.FoliageAttachment> placeTrunk(
+            LevelSimulatedReader level,
+            BiConsumer<BlockPos, BlockState> blockSetter,
+            RandomSource random,
+            int freeTreeHeight,
+            BlockPos pos,
+            TreeConfiguration config
+    ) {
+        setDirtAt(level, blockSetter, random, pos.below(), config);
+        int branchY = 3 + random.nextInt(2);
 
-<table width="100%"><tr><td width="95%" align="left"><b>Neoforge/Fabric</b></td><td width="5%" align="right">worldgen/tree/foliage_placer/SimpleExampleFoliagePlacer.java</td></tr></table>
+        // we make a list of attachments to send off later, empty for now
+        List<FoliagePlacer.FoliageAttachment> attachments = new ArrayList<>();
+
+        // a pillar up
+        for (int i = 0; i < freeTreeHeight; i++) {
+            BlockPos logPos = pos.above(i);
+            this.placeLog(level, blockSetter, random, logPos, config);
+
+            // a branch at 3 or 4 blocks up
+            if (branchY == i+1) {
+                // two blocks in a random direction
+                Direction dir = Direction.Plane.HORIZONTAL.getRandomDirection(random);
+                BlockPos branchPos = logPos;
+
+                branchPos = branchPos.relative(dir);
+                this.placeLog(level, blockSetter, random, branchPos, config);
+                branchPos = branchPos.relative(dir);
+                this.placeLog(level, blockSetter, random, branchPos, config);
+
+                // one block up
+                branchPos = branchPos.relative(dir);
+                this.placeLog(level, blockSetter, random, branchPos.above(), config);
+
+                // and let's add this point as one of our attachments,
+                // let's use doubleTrunk to signify it's a branch,
+                // it's not really meant for that but whatever
+                attachments.add(new FoliagePlacer.FoliageAttachment(branchPos.above(), 0, true));
+            }
+        }
+
+        // and add the main attachment -1 since freeTreeHeight would be 1 block above,
+        attachments.add(new FoliagePlacer.FoliageAttachment(pos.above(freeTreeHeight-1), 0, false));
+
+        // voila
+        return attachments;
+    }
+```
+
+For the foliage:
+
+<table width="100%"><tr><td width="95%" align="left"><b>Neoforge/Fabric</b></td><td width="5%" align="right">worldgen/tree/foliage_placer/ExampleFoliagePlacer.java</td></tr></table>
 
 ```java
     @Override
@@ -822,60 +874,79 @@ Here's the first tree, I'm not going to go into too much detail here but the com
             int offset
     ) {
         // our starting vertical position
-        int curY = 2;
-        // the top of the trunk, comes 1 block above from StraightTrunkPlacer
-        // so we lower it
-        BlockPos pos = attachment.pos().below();
+        int curY = 1;
+        // the attachment point
+        BlockPos pos = attachment.pos();
+        // if doubleTrunk we make big thing, otherwise small thing
+        boolean smol = attachment.doubleTrunk();
 
-        // placing a leaf 2 blocks above the trunk
-        tryPlaceLeaf(level, blockSetter, random, config, pos.above(curY));
-        // going down to 1 above and placing there
-        curY--;
-        tryPlaceLeaf(level, blockSetter, random, config, pos.above(curY));
-        // then 1 block in each direction
-        // a lambda to not write this every time
-        Consumer<Integer> oneBlockInEachDir = (y) -> {
+        if (smol) {
+            // placing a leaf above the branch tip
+            tryPlaceLeaf(level, blockSetter, random, config, pos.above(curY));
+            // then we go down a block
+            curY--;
+            // and a block in each direction, see custom method below
+            oneBlockInEachDir(pos.above(curY), level, blockSetter, random, config);
+
+            // so we get a little chute thing
+        }
+        if (!smol) {
+            // placing a leaf 2 blocks above the trunk
+            curY++;
+            tryPlaceLeaf(level, blockSetter, random, config, pos.above(curY));
+            // going down to 1 above and placing there
+            curY--;
+            tryPlaceLeaf(level, blockSetter, random, config, pos.above(curY));
+            // then 1 block in each direction
+            oneBlockInEachDir(pos.above(curY), level, blockSetter, random, config);
+            // then same thing 1 block lower but also on the diagonals
+            curY--;
+            oneBlockInEachDir(pos.above(curY), level, blockSetter, random, config);
             for (Direction direction : Direction.Plane.HORIZONTAL) {
                 tryPlaceLeaf(level, blockSetter, random, config,
-                        pos.above(y).relative(direction, 1));
+                        pos.above(curY).relative(direction, 1).relative(direction.getClockWise(), 1));
             }
-        };
-        oneBlockInEachDir.accept(curY);
-        // then same thing 1 block lower but also on the diagonals
-        curY--;
-        oneBlockInEachDir.accept(curY);
-        for (Direction direction : Direction.Plane.HORIZONTAL) {
-            tryPlaceLeaf(level, blockSetter, random, config,
-                    pos.above(curY).relative(direction).relative(direction.getClockWise(), 1));
+            // then 1 block in each direction again
+            curY--;
+            oneBlockInEachDir(pos.above(curY), level, blockSetter, random, config);
         }
-        // then 1 block in each direction again
-        curY--;
-        oneBlockInEachDir.accept(curY);
+    }
 
-        // this can be optimized but i want to illustrate it so shhh
+    // a util to not write this every time
+    private void oneBlockInEachDir(
+            BlockPos pos,
+            LevelSimulatedReader level,
+            FoliagePlacer.FoliageSetter blockSetter,
+            RandomSource random,
+            TreeConfiguration config
+    ) {
+        for (Direction dir : Direction.Plane.HORIZONTAL) {
+            // pos.relative(dir) == pos.relative(dir, 1),
+            // i just hope it's easier to read this way for a beginner
+            tryPlaceLeaf(level, blockSetter, random, config,
+                    pos.relative(dir, 1));
+        }
     }
 ```
-
 Don't you wish you could just:
 `ctx.square(trunkPos.above(curY), 1);` or `ctx.diamond(trunkPos.above(curY), 1);`,
 Twigonometry *wink* *wink* ( ͡° ͜ʖ ͡°)
 
-Now for the second placer I want to show three things:
-1) How to make a branch
-2) How to pass info through and attachment
-3) It's all math
+And that results in:
+<div><img width="65%" alt="cool pink tree with two branches and a blob on each, a smaller blob and a bigger blob on each branch size respectively" src="https://github.com/user-attachments/assets/a5e9ab83-1842-4d2e-9f9b-ffeeabc5af63" /></div><br>
 
-Here's the code:
+{TODO: Kotlin}
+You might have noticed in the trunk placer I moved around a `BlockPos` while in the foliage placer I chose to add a `curY` value and put it above the initial position every time. There are many ways to go about this, from the mentioned two, to OOP for each part, to not keeping track of it at all, but I generally I prefer the `curY` approach since I directly have a number to manipulate and can do it step-by-step, but I'm also Kotlin lambda brained so I'm terribly biased, do it in whichever way you like more :D
 
-As you can see:
+So, in core, you tell the game where to place blocks in space. So the key takeaway from that is:
 <div><img width="30%" alt="2026-02-14_15 09 27" src="https://github.com/user-attachments/assets/19cbbcc7-7fc0-4d64-a9f8-50b164d82cfc" /></div>
+It's all math. Always has been. Always will be.
 
+## Tada! 🎉
 
-# It's twiggin time
+Just like that you have a tree, now try making one yourself. I dare you.
 
-We'll start by my making a simple tree that will look like this:<br><br>
-<img width="65%" alt="2026-02-14_15 09 27" src="https://github.com/user-attachments/assets/8f4d56b9-35aa-43e1-a945-a014408cf063" />
-
-Now you might recognize the palette because i pre-filled it in the last chapter of the tutorial, how nice of me.
-
-But what if your mod doesn't add some trees that can be broken down into simple shapes? Or they are just too detailed and it would get tedious? Or you're more of a builder? Well then it's time for calculus- no, what I wanted to say is, you can just pre-built your tree as a template and Twigonometry will do the rest. This is an insanely powerful feature of Twigonometry as you can place templates anywhere even inside of other tree placers, so you could e.g. make a pre-built branch that only spawns with a 20% chance, or build your tree entirely from alternating parts etc. But your template will look the same every time, right? So you need to make like 10 to ensure the player doesn't start to notice patterns, well Twig got you covered on that although to a limited degree {TODO: this all and figure out how}.
+After that you can get to making your life easier with Twig:<br>
+{TODO: twig tut}<br>
+And/or add it to worldgen:<br>
+{TODO: pt3 of tut}
