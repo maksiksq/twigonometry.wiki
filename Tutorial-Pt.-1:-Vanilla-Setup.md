@@ -786,9 +786,9 @@ But where do we get the absolute starting positions from which we can move aroun
 Well, a`placeTrunk` gets a `BlockPos pos` which is the starting position of the tree, to be precise the ground block above where it's going to be placed (not the ground block itself).
 
 But how does the foliage know where to start? Well, the trunk placer runs first, and it returns a list of `FoliagePlacer.FoliageAttachment` that you get in the foliage placer as `FoliagePlacer.FoliageAttachment attachment`, it's used to store and pass on the position where the trunk or a branch ends, but also some other data with 1 int - `radiusOffset` and one boolean - `doubleTrunk`, this is useful if you want to make the branches of your tree have less leaves for example, but this is not a lot of data to go around with and Twigonometry provides an easy way to add any amount of data you want in there. For each tree the `placeTrunk` is only ever ran once, but `createFoliage` is ran once per every attachment that you pass on from the trunk placer, thus you only get 1 attachment per run, not the full list.
-<div><img width="65%" alt="tree chort" src="https://github.com/user-attachments/assets/880c842a-4d76-4405-9fb0-30aa9de9a720" /></div>
+<div><img width="85%" alt="tree chort" src="https://github.com/user-attachments/assets/880c842a-4d76-4405-9fb0-30aa9de9a720" /></div>
 
-As you can see on this very informative infographic we have an axolotl prison toggled by a boolean. There is no food there but they should be fine there, maybe they'll learn to behave better and be more like trees, photosynthesize and prosper, grow, politely. _*No axolotls were harmed in the making of this tutorial_ <br>
+As you can see on this very informative infographic we have an axolotl prison toggled by a boolean. There is no food there but they should be fine, maybe they'll learn to behave better and be more like trees, photosynthesize and prosper, grow and exploit, politely. _*No axolotls were harmed in the making of this tutorial_ <br>
 
 In a trunk placer you get a `freeTreeHeight` and in a foliage placer a `maxFreeTreeHeight`, these are calculated from what you entered in your placer's constructor, however if you want to, you can choose to completely ignore it or any other argument really. 
 
@@ -796,6 +796,7 @@ There's also `placeLeavesRow(...)`, `placeLeavesRowWithHangingLeavesBelow(...)` 
 
 ### Let's make something
 
+Before we start though, I'll make two trees, so try and make a new` FANCY_EXAMPLE_FOLIAGE_PLACER` and `FANCY_EXAMPLE_TRUNK_PLACER` yourself. I'll rename my EXAMPLE placers to SIMPLE example placers as well.
 First this tree:
 {!TODO: add final screenie x1}
 
