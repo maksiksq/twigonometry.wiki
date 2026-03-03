@@ -12,7 +12,7 @@
 
 > [!NOTE]
 > This tutorial however, **WILL** cover how to setup vanilla tree generation up until the point we need Twigonometry.<br>
-> If you already know how to do that, you can skip to [#It's twiggin time](#It&apos;s-twiggin-time).
+> If you already know how to do that, you can skip to {TODO: add twig tut}.
 > There's also a separate tutorial for how to add your trees to a biome after this one: {TODO: add worldgen tutorial}
 >
 > Also, there is a [Multiloader example](https://github.com/maksiksq/twigonometry/tree/1.21.1/example) in the repository.
@@ -21,7 +21,7 @@
 > [!NOTE]
 > The process for both Neoforge and Fabric is similar but I'll showcase both. If you've added worldgen [features](https://minecraft.wiki/w/Feature) before, the knowledge will come in handy.
 > 
-> Alternatively if you prefer video tutorials, once again KaupenJoe's tutorials on this are great and I recommend them: [[Neoforge]](https://www.youtube.com/watch?v=_eJEh5riZbY&list=PLKGarocXCE1G6CQOoiYdMVx-E1d9F_itF&index=33) [[Fabric]](https://www.youtube.com/watch?v=Sp0uWsWa2Rg&list=PLKGarocXCE1H_HxOYihQMq0mlpqiUJj4L&index=33)
+> Alternatively if you prefer video tutorials, KaupenJoe's tutorials on this are great and I recommend them, however they're missing a lot of more advanced info from the latter sections. [[Neoforge]](https://www.youtube.com/watch?v=_eJEh5riZbY&list=PLKGarocXCE1G6CQOoiYdMVx-E1d9F_itF&index=33) [[Fabric]](https://www.youtube.com/watch?v=Sp0uWsWa2Rg&list=PLKGarocXCE1H_HxOYihQMq0mlpqiUJj4L&index=33)
 
 ## Let's start with a sapling
 This part of the tutorial, and some parts going forwards (if noted) are not meant to be comprehensive, and skip over some basics. I just want to highlight the parts relevant to adding for example a sapling specifically. So it's assumed that you know how to add a block and have datagen set up, however if you're struggling check out the examples in the repos {TODO: !!!} for the full code, I'll mention this later on quite a lot. You can also start a new project and follow along, or add to your existing project as you see fit.
